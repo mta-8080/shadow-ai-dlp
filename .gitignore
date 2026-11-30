@@ -1,0 +1,16 @@
+# Secretos
+.env
+
+# Datos generados en ejecución (logs, CA de mitmproxy, eventos)
+datos/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Sistema
+.DS_Store
+Thumbs.db

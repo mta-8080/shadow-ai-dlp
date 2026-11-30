@@ -1,0 +1,113 @@
+# Catálogo de servicios de IA generativa
+# ---------------------------------------
+# Cada servicio tiene un identificador, un nombre legible, una categoría y la
+# lista de dominios que usa. Un dominio cubre también sus subdominios
+# (por ejemplo, "openai.com" incluye "api.openai.com").
+#
+# Categorías:
+#   chat      -> asistentes conversacionales vía web o app
+#   api       -> endpoints de API (scripts, agentes, integraciones)
+#   codigo    -> asistentes de programación
+#   modelos   -> descarga de modelos para ejecutarlos en local
+#   busqueda  -> buscadores con IA
+#
+# La lista se mantiene a mano y los servicios cambian de dominio con el tiempo.
+# Para ver los que usa un servicio, abre las herramientas de desarrollador del
+# navegador (pestaña Red) mientras lo usas, sobre todo al subir un fichero.
+
+servicios:
+  - id: chatgpt
+    nombre: ChatGPT
+    categoria: chat
+    dominios:
+      - chatgpt.com
+      - chat.openai.com
+      - oaiusercontent.com     # subida y descarga de ficheros
+      - oaistatic.com
+
+  - id: openai-api
+    nombre: OpenAI API
+    categoria: api
+    dominios:
+      - api.openai.com
+
+  - id: claude
+    nombre: Claude
+    categoria: chat
+    dominios:
+      - claude.ai
+      - claudeusercontent.com
+
+  - id: anthropic-api
+    nombre: Anthropic API
+    categoria: api
+    dominios:
+      - api.anthropic.com
+
+  - id: gemini
+    nombre: Google Gemini
+    categoria: chat
+    dominios:
+      - gemini.google.com
+      - bard.google.com
+
+  - id: gemini-api
+    nombre: Gemini API
+    categoria: api
+    dominios:
+      - generativelanguage.googleapis.com
+      - aistudio.google.com
+
+  - id: copilot
+    nombre: Microsoft Copilot
+    categoria: chat
+    dominios:
+      - copilot.microsoft.com
+      - copilot.cloud.microsoft
+
+  - id: github-copilot
+    nombre: GitHub Copilot
+    categoria: codigo
+    dominios:
+      - githubcopilot.com
+      - copilot-proxy.githubusercontent.com
+
+  - id: deepseek
+    nombre: DeepSeek
+    categoria: chat
+    dominios:
+      - deepseek.com
+
+  - id: mistral
+    nombre: Mistral Le Chat
+    categoria: chat
+    dominios:
+      - chat.mistral.ai
+      - api.mistral.ai
+
+  - id: perplexity
+    nombre: Perplexity
+    categoria: busqueda
+    dominios:
+      - perplexity.ai
+
+  - id: grok
+    nombre: Grok
+    categoria: chat
+    dominios:
+      - grok.com
+      - x.ai
+
+  - id: huggingface
+    nombre: Hugging Face
+    categoria: modelos
+    dominios:
+      - huggingface.co
+      - hf.co
+
+  - id: ollama
+    nombre: Ollama (registro de modelos)
+    categoria: modelos
+    dominios:
+      - ollama.com
+      - registry.ollama.ai

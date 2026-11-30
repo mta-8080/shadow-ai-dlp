@@ -1,0 +1,40 @@
+# Política de uso de IA de la "empresa" del laboratorio
+# -----------------------------------------------------
+# En una empresa real, esta política se acuerda con la representación de los
+# trabajadores y se comunica a la plantilla antes de activar el control
+# (art. 87 LOPDGDD). Ver docs/privacidad.md.
+
+# Servicios que la empresa permite (identificadores de dominios_ia.yaml).
+servicios_autorizados:
+  - copilot
+
+# Categorías que se consideran de mayor riesgo y generan alerta aunque el
+# servicio aparezca como autorizado en otra categoría.
+categorias_riesgo:
+  - api
+  - modelos
+
+dlp:
+  # monitor -> solo registra la detección
+  # bloqueo -> registra y bloquea el envío con una página explicativa
+  modo: monitor
+
+  # Palabras o frases que marcan un documento como sensible.
+  # Se buscan sin distinguir mayúsculas ni tildes.
+  palabras_clave:
+    - confidencial
+    - uso interno
+    - acuerdo de confidencialidad
+    - clausula de confidencialidad
+    - no divulgar
+    - secreto empresarial
+
+  # Tamaño máximo de cuerpo que se inspecciona (bytes). Por encima se registra
+  # el envío como "no inspeccionado" para no bloquear la red.
+  max_bytes_inspeccion: 5000000
+
+privacidad:
+  # Solo se registran consultas a servicios de IA; el resto se descarta.
+  solo_dominios_ia: true
+  # Días que se conservan los eventos en Splunk (ver splunk/indexes.conf).
+  retencion_dias: 30

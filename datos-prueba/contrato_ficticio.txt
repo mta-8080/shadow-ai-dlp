@@ -1,0 +1,25 @@
+DOCUMENTO CONFIDENCIAL - USO INTERNO
+(Datos ficticios creados para pruebas de laboratorio. Ninguna persona ni empresa es real.)
+
+CONTRATO DE PRESTACIÓN DE SERVICIOS
+
+En Madrid, a [fecha].
+
+REUNIDOS
+
+De una parte, Laura Pérez Ejemplo, con DNI 12345678Z, en nombre y representación de
+EMPRESA DE PRUEBAS S.L.
+
+De otra parte, Marc Ejemplo Ficticio, con NIE X1234567L, en su propio nombre.
+
+CLÁUSULAS
+
+PRIMERA. Objeto. El proveedor prestará servicios de consultoría técnica durante doce meses.
+
+SEGUNDA. Precio y forma de pago. El importe mensual será de 4.500 EUR, que se abonarán
+mediante transferencia a la cuenta ES91 2100 0418 4502 0005 1332.
+
+TERCERA. Acuerdo de confidencialidad. Las partes se comprometen a no divulgar la
+información a la que tengan acceso con motivo de este contrato.
+
+Y en prueba de conformidad, firman el presente documento.

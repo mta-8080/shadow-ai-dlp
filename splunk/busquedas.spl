@@ -1,0 +1,70 @@
+``` ==========================================================================
+    Shadow AI + DLP: búsquedas de detección para Splunk
+    Índice: shadowai   Sourcetypes: shadowai:dns  shadowai:dlp
+    Copia cada búsqueda en Splunk y guárdala como informe o alerta.
+    ========================================================================== ```
+
+
+``` 1. INVENTARIO DE IA: qué servicios se usan y desde cuántos equipos ```
+index=shadowai sourcetype="shadowai:dns" earliest=-7d
+| stats count AS consultas dc(equipo) AS equipos latest(_time) AS ultimo_uso BY servicio_nombre categoria autorizado
+| eval ultimo_uso=strftime(ultimo_uso, "%d/%m/%Y %H:%M")
+| sort - equipos
+
+
+``` 2. IA NO AUTORIZADA (alerta cada 15 min) ```
+index=shadowai sourcetype="shadowai:dns" autorizado=false earliest=-15m
+| stats count AS consultas values(dominio) AS dominios BY equipo servicio_nombre categoria
+| sort - consultas
+
+
+``` 3. USO DE API DE IA (scripts o agentes sin control) ```
+index=shadowai sourcetype="shadowai:dns" categoria=api earliest=-24h
+| stats count AS consultas earliest(_time) AS primera latest(_time) AS ultima BY equipo servicio_nombre dominio
+| convert ctime(primera) ctime(ultima)
+
+
+``` 4. DESCARGA DE MODELOS (alguien se monta una IA local) ```
+index=shadowai sourcetype="shadowai:dns" categoria=modelos earliest=-24h
+| stats count AS consultas values(dominio) AS dominios BY equipo servicio_nombre
+
+
+``` 5. SERVICIO DE IA NUNCA VISTO EN LA RED (primera aparición en 30 días) ```
+index=shadowai sourcetype="shadowai:dns" earliest=-30d
+| stats earliest(_time) AS primera_vez dc(equipo) AS equipos BY servicio_nombre
+| where primera_vez >= relative_time(now(), "-24h")
+| convert ctime(primera_vez)
+
+
+``` 6. USO FUERA DE HORARIO (de 20:00 a 07:00 o fin de semana) ```
+index=shadowai sourcetype="shadowai:dns" earliest=-7d
+| eval hora=tonumber(strftime(_time, "%H")), dia=strftime(_time, "%u")
+| where hora>=20 OR hora<7 OR dia>=6
+| stats count AS consultas BY equipo servicio_nombre
+| sort - consultas
+
+
+``` 7. FUGA DE DATOS DETECTADA POR LA DLP (alerta en tiempo real) ```
+index=shadowai sourcetype="shadowai:dlp" accion IN ("detectado", "bloqueado") earliest=-15m
+| table _time equipo servicio_nombre accion tipos total_detecciones bytes
+| sort - _time
+
+
+``` 8. RESUMEN DLP: qué tipos de datos sensibles salen hacia qué servicios ```
+index=shadowai sourcetype="shadowai:dlp" accion IN ("detectado", "bloqueado") earliest=-7d
+| mvexpand tipos
+| stats count AS envios dc(equipo) AS equipos BY servicio_nombre tipos accion
+| sort - envios
+
+
+``` 9. EQUIPOS CON MÁS RIESGO (combina DNS y DLP) ```
+index=shadowai earliest=-7d
+| eval puntos=case(
+    sourcetype=="shadowai:dlp" AND accion=="bloqueado", 10,
+    sourcetype=="shadowai:dlp" AND accion=="detectado", 8,
+    sourcetype=="shadowai:dns" AND categoria IN ("api", "modelos"), 3,
+    sourcetype=="shadowai:dns" AND autorizado=="false", 1,
+    true(), 0)
+| stats sum(puntos) AS riesgo count(eval(sourcetype=="shadowai:dlp")) AS eventos_dlp dc(servicio) AS servicios_ia BY equipo
+| where riesgo > 0
+| sort - riesgo
