@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Lint y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Pytest
+        run: python -m pytest -v
+
+  contenedores:
+    name: Construir contenedores
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Preparar .env de prueba
+        run: |
+          cp .env.example .env
+          sed -i 's/^PIHOLE_PASSWORD=.*/PIHOLE_PASSWORD=ci/' .env
+          sed -i 's/^SEUDONIMO_CLAVE=.*/SEUDONIMO_CLAVE=ci/' .env
+
+      - name: Validar docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Construir imágenes
+        run: docker compose build clasificador dlp
+
+      - name: Comprobar que el complemento DLP carga en mitmproxy
+        run: |
+          docker compose run --rm --no-deps --entrypoint "" dlp \
+            python3 -c "import sys; sys.path.insert(0, '/app'); sys.path.insert(0, '/app/dlp'); import detectores; print('detectores OK')"
+
+      - name: Empaquetar la app de Splunk
+        run: |
+          mkdir -p dist
+          tar -czf dist/shadowai.tgz -C splunk shadowai
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-splunk-shadowai
+          path: dist/shadowai.tgz

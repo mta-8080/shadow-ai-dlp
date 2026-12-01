@@ -1,0 +1,23 @@
+[project]
+name = "shadow-ai-dlp"
+version = "1.0.0"
+description = "Sensor de Shadow AI: inventario de servicios de IA por DNS y DLP para los envíos a esos servicios, con eventos en Splunk"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Adrián Martínez Tager" }]
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E402"]  # los módulos ajustan sys.path antes de importar comun/
+
+[tool.ruff.lint.isort]
+known-first-party = ["comun", "clasificador", "dlp"]

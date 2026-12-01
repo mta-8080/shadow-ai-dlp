@@ -19,16 +19,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from comun.catalogo import Catalogo, Politica, cargar_catalogo, cargar_politica  # noqa: E402
+from comun.catalogo import Catalogo, Politica, cargar_catalogo, cargar_politica, comprobar_politica  # noqa: E402
 from comun.envio import Emisor  # noqa: E402
 from comun.seudonimo import seudonimo  # noqa: E402
 
 log = logging.getLogger("clasificador")
 
 # Ejemplo de línea:  Nov 30 19:12:01 dnsmasq[52]: query[A] chatgpt.com from 192.168.1.20
-PATRON_CONSULTA = re.compile(
-    r"query\[(?P<tipo>[A-Za-z0-9]+)\]\s+(?P<dominio>\S+)\s+from\s+(?P<cliente>\S+)"
-)
+PATRON_CONSULTA = re.compile(r"query\[(?P<tipo>[A-Za-z0-9]+)\]\s+(?P<dominio>\S+)\s+from\s+(?P<cliente>\S+)")
 
 
 @dataclass(frozen=True)
@@ -103,14 +101,37 @@ class Clasificador:
             self._vistos = {k: t for k, t in self._vistos.items() if ahora - t < self.ventana}
 
 
-def seguir_fichero(ruta: Path, desde_inicio: bool = False, pausa: float = 0.5):
+class Latido:
+    """Actualiza un fichero cada cierto tiempo para indicar que el proceso sigue vivo.
+
+    El healthcheck de Docker comprueba la fecha de modificación del fichero.
+    """
+
+    def __init__(self, ruta: Path | None, intervalo: float = 15.0):
+        self.ruta = ruta
+        self.intervalo = intervalo
+        self._ultimo = 0.0
+
+    def __call__(self) -> None:
+        if self.ruta is None:
+            return
+        ahora = time.time()
+        if ahora - self._ultimo >= self.intervalo:
+            self.ruta.touch()
+            self._ultimo = ahora
+
+
+def seguir_fichero(ruta: Path, desde_inicio: bool = False, pausa: float = 0.5, al_esperar=None):
     """Generador que devuelve las líneas nuevas de un fichero, como `tail -F`.
 
     Aguanta la rotación diaria de Pi-hole: si el fichero se sustituye o se
-    trunca, lo vuelve a abrir desde el principio.
+    trunca, lo vuelve a abrir desde el principio. Si se pasa `al_esperar`, se
+    llama cada vez que no hay líneas nuevas (se usa para el latido).
     """
     while not ruta.exists():
         log.info("Esperando a que exista %s ...", ruta)
+        if al_esperar:
+            al_esperar()
         time.sleep(2)
 
     f = ruta.open("r", encoding="utf-8", errors="replace")
@@ -123,6 +144,8 @@ def seguir_fichero(ruta: Path, desde_inicio: bool = False, pausa: float = 0.5):
         if linea:
             yield linea
             continue
+        if al_esperar:
+            al_esperar()
         time.sleep(pausa)
         try:
             estado = ruta.stat()
@@ -146,6 +169,8 @@ def main() -> None:
     config = Path(os.getenv("CONFIG_DIR", "/config"))
     catalogo = cargar_catalogo(config / "dominios_ia.yaml")
     politica = cargar_politica(config / "politica.yaml")
+    for aviso in comprobar_politica(catalogo, politica):
+        log.warning(aviso)
     clasificador = Clasificador(
         catalogo,
         politica,
@@ -167,7 +192,14 @@ def main() -> None:
         len(catalogo.servicios),
         emisor.hec_url or "salida estándar",
     )
-    for linea in seguir_fichero(ruta_log, desde_inicio=os.getenv("LEER_DESDE_INICIO") == "true"):
+    ruta_latido = os.getenv("FICHERO_LATIDO")
+    latido = Latido(Path(ruta_latido) if ruta_latido else None)
+    for linea in seguir_fichero(
+        ruta_log,
+        desde_inicio=os.getenv("LEER_DESDE_INICIO") == "true",
+        al_esperar=latido,
+    ):
+        latido()
         consulta = interpretar_linea(linea)
         if consulta is None:
             continue

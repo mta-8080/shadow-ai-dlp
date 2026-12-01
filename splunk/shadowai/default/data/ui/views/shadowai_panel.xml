@@ -1,0 +1,136 @@
+<form version="1.1" theme="dark">
+  <label>Shadow AI: uso de IA y fugas de datos</label>
+  <description>Inventario de servicios de IA, uso no autorizado y detecciones de la DLP. Los equipos aparecen seudonimizados.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="periodo">
+      <label>Periodo</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <title>Servicios de IA en uso</title>
+      <single>
+        <search>
+          <query>`shadowai_dns` | stats dc(servicio) AS servicios</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="underLabel">servicios distintos</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Equipos con IA no autorizada</title>
+      <single>
+        <search>
+          <query>`shadowai_dns` autorizado=false | stats dc(equipo) AS equipos</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xf8be34","0xdc4e41"]</option>
+        <option name="rangeValues">[0,3]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Envíos con datos sensibles</title>
+      <single>
+        <search>
+          <query>`shadowai_dlp` accion IN ("detectado","bloqueado") | stats count AS envios</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Envíos bloqueados</title>
+      <single>
+        <search>
+          <query>`shadowai_dlp` accion="bloqueado" | stats count AS bloqueados</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Equipos por servicio de IA</title>
+      <chart>
+        <search>
+          <query>`shadowai_dns` | stats dc(equipo) AS equipos BY servicio_nombre | sort - equipos</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Consultas autorizadas y no autorizadas</title>
+      <chart>
+        <search>
+          <query>`shadowai_dns` | eval estado=if(autorizado=="true", "Autorizado", "No autorizado") | timechart count BY estado</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.fieldColors">{"Autorizado": 0x53a051, "No autorizado": 0xdc4e41}</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Tipos de datos sensibles por servicio</title>
+      <chart>
+        <search>
+          <query>`shadowai_dlp` accion IN ("detectado","bloqueado") | mvexpand tipos | chart count OVER servicio_nombre BY tipos</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Equipos con más riesgo</title>
+      <table>
+        <search>
+          <query>| savedsearch "SAI-009 Equipos con más riesgo"</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="count">10</option>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Últimas detecciones de la DLP</title>
+      <table>
+        <search>
+          <query>`shadowai_dlp` | table _time equipo servicio_nombre accion tipos total_detecciones | sort - _time</query>
+          <earliest>$periodo.earliest$</earliest>
+          <latest>$periodo.latest$</latest>
+        </search>
+        <option name="count">10</option>
+        <format type="color" field="accion">
+          <colorPalette type="map">{"bloqueado": #DC4E41, "detectado": #F8BE34}</colorPalette>
+        </format>
+      </table>
+    </panel>
+  </row>
+</form>

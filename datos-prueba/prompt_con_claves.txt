@@ -1,0 +1,12 @@
+(Claves ficticias creadas para pruebas de laboratorio. Ninguna es válida.)
+
+Hola, el script de despliegue me da un error 401 y no sé por qué. Te pego la configuración:
+
+    OPENAI_API_KEY=sk-proj-EjemploFalsoEjemploFalsoEjemploFalso
+    GITHUB_TOKEN=ghp_EjemploFalsoEjemploFalsoEjemploFalso00
+
+    def conectar():
+        cliente = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+        return cliente
+
+¿Puede ser que la clave haya caducado?

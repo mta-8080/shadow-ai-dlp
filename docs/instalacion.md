@@ -15,13 +15,15 @@ Splunk se instala aparte, en un portátil o servidor, porque no funciona en la R
 ```bash
 git clone https://github.com/mta-8080/shadow-ai-dlp.git
 cd shadow-ai-dlp
-cp .env.example .env
-# Edita .env: pon una contraseña en PIHOLE_PASSWORD y una clave aleatoria en SEUDONIMO_CLAVE
-docker compose up -d --build
-docker compose ps
+make env          # crea .env con una clave de seudonimización aleatoria
+# Edita .env y cambia PIHOLE_PASSWORD
+make arrancar     # equivale a: docker compose up -d --build
+make estado
 ```
 
-Tienen que aparecer tres contenedores en marcha: `shadowai-pihole`, `shadowai-clasificador` y `shadowai-dlp`.
+Tienen que aparecer tres contenedores en marcha: `shadowai-pihole`, `shadowai-clasificador` y `shadowai-dlp`. Al cabo de un minuto, el clasificador y la DLP deben figurar como `healthy`.
+
+Si no tienes `make` (por ejemplo, en Windows sin WSL), copia `.env.example` como `.env`, rellena `PIHOLE_PASSWORD` y `SEUDONIMO_CLAVE` a mano y usa `docker compose up -d --build`. `make ayuda` muestra el resto de atajos.
 
 ### Si el puerto 53 está ocupado (Linux)
 
@@ -70,7 +72,10 @@ Cuando termines las pruebas, quita el proxy y borra el certificado de mitmproxy 
 ## 5. Splunk
 
 1. Descarga Splunk Enterprise desde splunk.com (hace falta una cuenta gratuita) e instálalo. La licencia de prueba dura 60 días y después pasa a Splunk Free, que no permite crear alertas.
-2. Crea el índice `shadowai` con 30 días de retención, desde Settings > Indexes > New Index o copiando `splunk/indexes.conf`.
+2. Instala la app del proyecto, que crea el índice `shadowai` con 30 días de retención y añade las detecciones y el panel:
+   - Con `make splunk-app` se genera `dist/shadowai.tgz`. En Splunk, ve a Apps > Manage Apps > Install app from file y súbelo.
+   - También se puede copiar la carpeta `splunk/shadowai` en `$SPLUNK_HOME/etc/apps/`.
+   - Reinicia Splunk cuando lo pida.
 3. Activa HTTP Event Collector:
    - Settings > Data inputs > HTTP Event Collector > Global Settings > All Tokens: Enabled > Save
    - New Token > nombre `shadowai` > Next > índices permitidos: `shadowai`, índice por defecto: `shadowai` > Review > Submit
@@ -81,10 +86,9 @@ Cuando termines las pruebas, quita el proxy y borra el certificado de mitmproxy 
    HEC_TOKEN=<el token>
    ```
 5. Aplica los cambios con `docker compose up -d`.
-6. En Splunk, la búsqueda `index=shadowai` tiene que mostrar los eventos.
-7. Copia las búsquedas de `splunk/busquedas.spl` e importa el panel `splunk/panel_shadowai.xml`.
+6. En Splunk, abre la app Shadow AI. El panel aparece al entrar, y las detecciones están en el menú Detecciones.
 
-Si Splunk está en otro equipo, pon su IP en `HEC_URL` y abre el puerto 8088 en su firewall.
+Si Splunk está en otro equipo, pon su IP en `HEC_URL` y abre el puerto 8088 en su firewall. La lista de detecciones, con su explicación, está en [detecciones.md](detecciones.md).
 
 ## 6. Raspberry Pi
 

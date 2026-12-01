@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+CATEGORIAS = {"chat", "api", "codigo", "modelos", "busqueda"}
+
 
 @dataclass(frozen=True)
 class Servicio:
@@ -39,8 +41,17 @@ class Catalogo:
         self.servicios = servicios
         self._indice: dict[str, Servicio] = {}
         for servicio in servicios:
+            if servicio.categoria not in CATEGORIAS:
+                raise ValueError(
+                    f"Categoría desconocida {servicio.categoria!r} en el servicio {servicio.id!r}. "
+                    f"Usa una de: {', '.join(sorted(CATEGORIAS))}"
+                )
             for dominio in servicio.dominios:
-                self._indice[dominio.lower().strip(".")] = servicio
+                clave = dominio.lower().strip(".")
+                if clave in self._indice:
+                    otro = self._indice[clave].id
+                    raise ValueError(f"El dominio {clave!r} aparece en {otro!r} y en {servicio.id!r}")
+                self._indice[clave] = servicio
 
     def buscar(self, dominio: str) -> Servicio | None:
         """Devuelve el servicio del dominio, o None si no es de IA.
@@ -57,6 +68,9 @@ class Catalogo:
 
     def dominios(self) -> list[str]:
         return sorted(self._indice)
+
+    def ids(self) -> set[str]:
+        return {s.id for s in self.servicios}
 
 
 def cargar_catalogo(ruta: str | Path) -> Catalogo:
@@ -86,3 +100,13 @@ def cargar_politica(ruta: str | Path) -> Politica:
         palabras_clave=list(dlp.get("palabras_clave", []) or []),
         max_bytes_inspeccion=int(dlp.get("max_bytes_inspeccion", 5_000_000)),
     )
+
+
+def comprobar_politica(catalogo: Catalogo, politica: Politica) -> list[str]:
+    """Devuelve avisos sobre la política, por ejemplo servicios mal escritos."""
+    avisos = []
+    for servicio in sorted(politica.servicios_autorizados - catalogo.ids()):
+        avisos.append(f"El servicio autorizado {servicio!r} no existe en el catálogo")
+    for categoria in sorted(politica.categorias_riesgo - CATEGORIAS):
+        avisos.append(f"La categoría de riesgo {categoria!r} no existe")
+    return avisos

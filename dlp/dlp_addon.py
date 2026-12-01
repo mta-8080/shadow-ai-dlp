@@ -27,10 +27,11 @@ from mitmproxy import ctx, http
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from comun.catalogo import cargar_catalogo, cargar_politica  # noqa: E402
+from detectores import detectar, extraer_texto  # noqa: E402
+
+from comun.catalogo import cargar_catalogo, cargar_politica, comprobar_politica  # noqa: E402
 from comun.envio import Emisor  # noqa: E402
 from comun.seudonimo import seudonimo  # noqa: E402
-from detectores import detectar, extraer_texto  # noqa: E402
 
 log = logging.getLogger("dlp")
 
@@ -59,6 +60,8 @@ class DLPInteligenciaArtificial:
         config = Path(os.getenv("CONFIG_DIR", "/config"))
         self.catalogo = cargar_catalogo(config / "dominios_ia.yaml")
         self.politica = cargar_politica(config / "politica.yaml")
+        for aviso in comprobar_politica(self.catalogo, self.politica):
+            log.warning(aviso)
         self.clave = os.getenv("SEUDONIMO_CLAVE", "")
         if not self.clave or self.clave == "cambia-esta-clave":
             raise RuntimeError("Define SEUDONIMO_CLAVE en el fichero .env con un valor secreto propio.")
@@ -75,8 +78,7 @@ class DLPInteligenciaArtificial:
         # Solo se intercepta (descifra) el tráfico de los dominios de IA
         ctx.options.update(allow_hosts=[_regex_dominio(d) for d in self.catalogo.dominios()])
         ctx.log.info(
-            f"DLP activa en modo '{self.politica.modo_dlp}' para "
-            f"{len(self.catalogo.dominios())} dominios de IA"
+            f"DLP activa en modo '{self.politica.modo_dlp}' para {len(self.catalogo.dominios())} dominios de IA"
         )
 
     def request(self, flow: http.HTTPFlow) -> None:

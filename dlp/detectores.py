@@ -1,9 +1,10 @@
 """Detectores de datos sensibles para la DLP.
 
 No dependen de mitmproxy, así que se pueden probar con pytest en cualquier
-equipo. Cada detector valida lo que encuentra (letra del DNI, dígitos de
-control del IBAN, algoritmo de Luhn de las tarjetas) para reducir falsos
-positivos.
+equipo. Los detectores de documentos de identidad y datos bancarios validan lo
+que encuentran (letra del DNI, dígitos de control del IBAN, algoritmo de Luhn
+de las tarjetas) para reducir falsos positivos. Las claves de API se reconocen
+por el prefijo que usa cada proveedor.
 
 Los detectores solo cuentan coincidencias: nunca devuelven ni guardan el dato
 encontrado.
@@ -25,11 +26,25 @@ RE_IBAN = re.compile(r"(?<![A-Z0-9])([A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30})(?![A-Z0
 RE_TARJETA = re.compile(r"(?<!\d)(\d(?:[ -]?\d){12,18})(?!\d)")
 RE_ETIQUETAS_XML = re.compile(r"<[^>]+>")
 
+# Claves de API y tokens, por el prefijo de cada proveedor
+RE_CLAVE_API = re.compile(
+    r"(?<![A-Za-z0-9_-])(?:"
+    r"sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}"  # OpenAI y Anthropic
+    r"|(?:AKIA|ASIA)[0-9A-Z]{16}"  # AWS (identificador de clave de acceso)
+    r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}"  # GitHub
+    r"|github_pat_[A-Za-z0-9_]{50,}"  # GitHub (token de grano fino)
+    r"|AIza[0-9A-Za-z_-]{35}"  # Google Cloud y Gemini
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}"  # Slack
+    r")(?![A-Za-z0-9_-])"
+)
+RE_CLAVE_PRIVADA = re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----")
+
 # Ficheros de Office (docx, xlsx, pptx) que contienen el texto del documento
 XML_OFFICE = re.compile(r"^(word/document|word/header\d*|word/footer\d*|xl/sharedStrings|ppt/slides/slide\d+)\.xml$")
 
 
 # --- Validaciones ---------------------------------------------------------
+
 
 def dni_valido(numero: str, letra: str) -> bool:
     return LETRAS_DNI[int(numero) % 23] == letra.upper()
@@ -66,6 +81,7 @@ def luhn_valido(numero: str) -> bool:
 
 
 # --- Normalización y extracción de texto ----------------------------------
+
 
 def normalizar(texto: str) -> str:
     """Minúsculas y sin tildes, para comparar palabras clave."""
@@ -128,6 +144,7 @@ def extraer_texto(contenido: bytes, tipo_contenido: str = "") -> str:
 
 # --- Detección ------------------------------------------------------------
 
+
 def buscar_ibans(texto: str) -> list[tuple[int, int]]:
     """Posiciones (inicio, fin) de los IBAN válidos de un texto en mayúsculas.
 
@@ -167,6 +184,9 @@ def detectar(texto: str, palabras_clave: list[str] | None = None) -> dict[str, i
     for inicio, fin in reversed(ibans):
         sin_ibans = sin_ibans[:inicio] + " " * (fin - inicio) + sin_ibans[fin:]
     sumar("tarjeta", sum(1 for m in RE_TARJETA.finditer(sin_ibans) if luhn_valido(m.group(1))))
+
+    sumar("clave_api", len(RE_CLAVE_API.findall(texto)))
+    sumar("clave_privada", len(RE_CLAVE_PRIVADA.findall(texto)))
 
     if palabras_clave:
         normalizado = normalizar(texto)

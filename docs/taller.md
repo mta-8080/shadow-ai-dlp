@@ -18,7 +18,7 @@ Explica al grupo qué se va a registrar: solo las consultas a servicios de IA, c
 1. Copiar `.env.example` como `.env` y rellenar las dos claves.
 2. Arrancar el sensor con `docker compose up -d --build`.
 3. Poner `127.0.0.1` como DNS del portátil y `127.0.0.1:8080` como proxy, e instalar el certificado desde http://mitm.it.
-4. Abrir un servicio de IA y pegar el texto de `datos-prueba/contrato_ficticio.txt`.
+4. Abrir un servicio de IA y pegar el texto de `datos-prueba/contrato_ficticio.txt`. Después, repetir con `datos-prueba/prompt_con_claves.txt`, que contiene claves de API falsas.
 5. Buscar el evento en `datos/salida/dlp.jsonl`, o en Splunk si está configurado.
 6. Cambiar a `modo: bloqueo` en `config/politica.yaml`, reiniciar con `docker compose restart dlp` y repetir el envío.
 7. Como reto final, escribir en Splunk una búsqueda que muestre qué servicio recibe más datos sensibles.

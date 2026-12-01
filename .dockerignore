@@ -1,0 +1,13 @@
+.git
+.github
+datos
+docs
+tests
+splunk
+datos-prueba
+scripts
+**/__pycache__
+**/.pytest_cache
+.ruff_cache
+.env
+*.md

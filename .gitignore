@@ -14,3 +14,7 @@ venv/
 # Sistema
 .DS_Store
 Thumbs.db
+.ruff_cache/
+
+# Paquete de la app de Splunk generado con `make splunk-app`
+dist/

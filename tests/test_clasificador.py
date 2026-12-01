@@ -82,3 +82,21 @@ def test_seudonimo_estable_y_dependiente_de_la_clave():
     assert seudonimo("10.0.0.1", "a") != seudonimo("10.0.0.1", "b")
     with pytest.raises(ValueError):
         seudonimo("10.0.0.1", "")
+
+
+def test_latido_actualiza_el_fichero_con_intervalo(tmp_path):
+    from clasificador.clasificador import Latido
+
+    fichero = tmp_path / "latido"
+    latido = Latido(fichero, intervalo=3600)
+    latido()
+    assert fichero.exists()
+    fichero.unlink()
+    latido()  # dentro del intervalo no se vuelve a escribir
+    assert not fichero.exists()
+
+
+def test_latido_desactivado_no_hace_nada():
+    from clasificador.clasificador import Latido
+
+    Latido(None)()

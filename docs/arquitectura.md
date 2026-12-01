@@ -29,7 +29,7 @@ flowchart LR
 | Parte | Pregunta que responde | Cómo | Qué no ve |
 |---|---|---|---|
 | Visibilidad (DNS) | ¿Qué IA se usa y desde qué equipos? | Pi-hole registra las consultas; el clasificador se queda solo con las de IA | Qué se envía. Equipos con DoH, VPN o datos móviles |
-| Contenido (DLP) | ¿Salen datos sensibles hacia la IA? | mitmproxy descifra solo el tráfico de IA y busca DNI, NIE, IBAN, tarjetas y palabras clave | PDF, imágenes, apps que no aceptan el certificado |
+| Contenido (DLP) | ¿Salen datos sensibles hacia la IA? | mitmproxy descifra solo el tráfico de IA y busca DNI, NIE, IBAN, tarjetas, claves de API, claves privadas y palabras clave | PDF, imágenes, apps que no aceptan el certificado |
 
 ## Eventos que llegan a Splunk
 
@@ -73,3 +73,15 @@ Cada envío con datos sensibles genera un evento `shadowai:dlp`:
 | Lista de dominios propia | Categoría de IA generativa que mantiene el fabricante del firewall |
 | Splunk en un portátil | SIEM corporativo |
 | Seudónimo con HMAC | Integración con el directorio, con acceso restringido |
+
+## Componentes
+
+| Componente | Fichero | Función |
+|---|---|---|
+| Catálogo | `config/dominios_ia.yaml` | Servicios de IA, categoría y dominios de cada uno |
+| Política | `config/politica.yaml` | Servicios autorizados, categorías de riesgo y modo de la DLP |
+| Clasificador | `clasificador/clasificador.py` | Lee el log de Pi-hole en tiempo real, descarta lo que no es IA, seudonimiza y envía |
+| Detectores | `dlp/detectores.py` | Extrae el texto de prompts, formularios y documentos de Office y busca datos sensibles |
+| Complemento DLP | `dlp/dlp_addon.py` | Integra los detectores en mitmproxy y bloquea en modo `bloqueo` |
+| Envío | `comun/envio.py` | Manda los eventos a Splunk por HEC, o a ficheros JSONL si no hay Splunk |
+| App de Splunk | `splunk/shadowai/` | Índice, macros, detecciones y panel |

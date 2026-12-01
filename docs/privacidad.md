@@ -10,7 +10,7 @@ Un sistema que vigila el tráfico de una red puede acabar sabiendo mucho de las 
 | Equipos seudonimizados con HMAC-SHA256 | `comun/seudonimo.py` | Se pueden agrupar los eventos de un equipo sin saber cuál es |
 | El proxy solo descifra los dominios de IA | `dlp/dlp_addon.py` (`allow_hosts`) | La banca, el correo o las webs de salud no se inspeccionan |
 | La DLP registra el tipo de dato, no el dato | `dlp/detectores.py` | No se crea una segunda copia de la información sensible |
-| Retención de 30 días | `splunk/indexes.conf` | Los eventos no se guardan más tiempo del necesario |
+| Retención de 30 días | `splunk/shadowai/default/indexes.conf` | Los eventos no se guardan más tiempo del necesario |
 
 ## Marco legal en España
 

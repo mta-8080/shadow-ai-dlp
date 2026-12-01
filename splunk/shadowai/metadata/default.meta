@@ -1,0 +1,4 @@
+# Objetos de la app visibles para todos los usuarios; solo admin puede modificarlos.
+[]
+access = read : [ * ], write : [ admin ]
+export = system

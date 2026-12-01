@@ -1,23 +1,23 @@
-# Shadow AI + DLP: sensor DNS, clasificador y proxy DLP
+# Sensor de Shadow AI: DNS (Pi-hole), clasificador y proxy DLP
 #
 #   docker compose up -d --build
 #
-# Funciona igual en una Raspberry Pi (ARM64) que en un portátil (x86-64).
-# Splunk NO va aquí: se instala aparte en el portátil (ver docs/instalacion.md).
+# Funciona igual en una Raspberry Pi (ARM64) que en un equipo x86-64.
+# Splunk se instala aparte (ver docs/instalacion.md).
 
 services:
   pihole:
-    image: pihole/pihole:latest
+    image: pihole/pihole:2026.11.0
     container_name: shadowai-pihole
     ports:
       - "53:53/tcp"
       - "53:53/udp"
       - "8053:80/tcp"          # panel web de Pi-hole: http://<ip>:8053/admin
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:-Europe/Madrid}
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?Define PIHOLE_PASSWORD en .env}
       FTLCONF_dns_listeningMode: all
-      FTLCONF_dns_upstreams: "1.1.1.1;9.9.9.9"
+      FTLCONF_dns_upstreams: ${DNS_UPSTREAMS:-1.1.1.1;9.9.9.9}
     volumes:
       - ./datos/pihole/etc:/etc/pihole
       - ./datos/pihole/log:/var/log/pihole
@@ -37,6 +37,11 @@ services:
       - ./config:/config:ro
       - ./datos/pihole/log:/var/log/pihole:ro
       - ./datos/salida:/salida
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     extra_hosts:
       - "host.docker.internal:host-gateway"   # para llegar a Splunk en el mismo equipo
     depends_on:
@@ -53,11 +58,13 @@ services:
       CONFIG_DIR: /config
       SALIDA_JSONL_DLP: /salida/dlp.jsonl
     ports:
-      - "8080:8080"            # proxy HTTP/HTTPS para los equipos
+      - "8080:8080"            # proxy HTTP y HTTPS para los equipos
     volumes:
       - ./config:/config:ro
       - ./datos/salida:/salida
       - ./datos/mitmproxy:/home/mitmproxy/.mitmproxy   # conserva la CA entre reinicios
+    security_opt:
+      - no-new-privileges:true
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
