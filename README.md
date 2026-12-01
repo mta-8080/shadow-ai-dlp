@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mta-8080/shadow-ai-dlp/actions/workflows/ci.yml/badge.svg)](https://github.com/mta-8080/shadow-ai-dlp/actions/workflows/ci.yml)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
 Sensor de red que muestra qué servicios de IA generativa se usan en una organización y avisa cuando alguien les envía datos sensibles, como un DNI, un IBAN, una clave de API o un documento marcado como confidencial. Se despliega con Docker en una Raspberry Pi o en cualquier equipo, envía los eventos a Splunk y está diseñado para recoger el mínimo de datos sobre las personas que usan la red.
 

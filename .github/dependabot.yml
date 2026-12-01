@@ -1,9 +1,13 @@
+# Revisión mensual de dependencias, con una sola pull request por tipo
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directories:
@@ -11,8 +15,14 @@ updates:
       - /dlp
     schedule:
       interval: monthly
+    groups:
+      imagenes:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      acciones:
+        patterns: ["*"]
