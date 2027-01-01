@@ -1,5 +1,5 @@
 # Se construye desde la raíz del repositorio (ver docker-compose.yml)
-FROM mitmproxy/mitmproxy:12.3.1
+FROM mitmproxy/mitmproxy:12.3.2
 
 ENV PYTHONDONTWRITEBYTECODE=1
 
